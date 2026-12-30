@@ -44,7 +44,7 @@ RUN apt-get update && \
     libqt5core5a libqt5gui5 libqt5widgets5 libqt5x11extras5 \
     x11-utils x11-xserver-utils \
     libgl1-mesa-dev libglu1-mesa-dev \
-    libgomp1 libglvnd0 \
+    libgomp1 libatomic1 libglvnd0 \
     xvfb \
     ca-certificates && \
     # Clean up package manager cache and temp files
@@ -79,29 +79,25 @@ RUN apt-get update && \
 # OpenCL installation
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-    ocl-icd-libopencl1 ocl-icd-opencl-dev pocl-opencl-icd opencl-headers clinfo \
+    ocl-icd-libopencl1 ocl-icd-opencl-dev opencl-headers clinfo \
     mesa-opencl-icd \
-    libhwloc-dev libtinfo5 libpocl2 && \
+    libhwloc-dev libtinfo5 && \
     # Clean up after install
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
     rm -rf /var/cache/apt/* && \
     rm -rf /tmp/* /var/tmp/* && \
-    # Create OpenCL vendor configuration
+    # Register NVIDIA's OpenCL driver, which is skipped if there is no NVIDIA GPU.
+    # CPU OpenCL uses the driver that ships with Houdini
     mkdir -p /etc/OpenCL/vendors && \
-    echo "libpocl.so" > /etc/OpenCL/vendors/pocl.icd
-
-# Verify OpenCL installation
-RUN clinfo || true
+    echo "libnvidia-opencl.so.1" > /etc/OpenCL/vendors/nvidia.icd
 
 # OpenCL build arguments for configuration
-ARG OCL_VENDOR=POCL
 ARG OCL_DEVICE_NUMBER=0
 ARG OCL_DEVICE_TYPE=CPU
 
 # Environment variables for Houdini and OpenCL
 ENV PATH="${PATH}:/opt/houdini/build/houdini/sbin:/opt/houdini/build/bin" \
-    HOUDINI_OCL_VENDOR=${OCL_VENDOR} \
     HOUDINI_OCL_DEVICENUMBER=${OCL_DEVICE_NUMBER} \
     HOUDINI_OCL_DEVICETYPE=${OCL_DEVICE_TYPE} \
     OCL_ICD_VENDORS="/etc/OpenCL/vendors" \
