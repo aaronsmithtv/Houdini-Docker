@@ -25,6 +25,7 @@ Whether you're new to Python, Docker, or Houdini, this README aims to provide yo
 ## Table of Contents
 
 - [Using Hbuild Images](#using-hbuild-images)
+  - [Using a GPU for OpenCL](#using-a-gpu-for-opencl)
 - [Features](#features)
 - [License](#license)
 - [Thank You](#thank-you)
@@ -70,6 +71,17 @@ If you want to get started quickly with using Houdini-Docker images, follow thes
 8. When you're finished, exit Hython by executing `exit()`, or exit the container by typing `exit` and pressing Enter.
 
 For an example process on how to launch a test `hserver` instance (to verify your remote license server can be contacted), you can also view the [hinstall README](hinstall/README.md).
+
+### Using a GPU for OpenCL
+
+By default, Houdini runs OpenCL on the CPU, using the driver it ships with. To use an NVIDIA GPU instead, install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) on your machine, then start the container with GPU access:
+```cmd
+docker run -it --rm --gpus all -e HOUDINI_OCL_DEVICETYPE=GPU aaronsmithtv/hbuild:latest
+```
+
+To check which device Houdini is using, run `hgpuinfo -c` inside the container.
+
+*Note: This GPU setup only applies to images from Houdini 22.0.508 onwards. Earlier images, from 20.5.278 to 22.0.466, include POCL libraries for running OpenCL on the CPU. These are no longer installed, as Houdini ships with its own CPU driver.*
 
 ## Features
 
