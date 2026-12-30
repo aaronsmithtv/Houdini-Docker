@@ -46,7 +46,7 @@ If you want to get started quickly with using Houdini-Docker images, follow thes
     docker run -it --name houdini-container --rm aaronsmithtv/hbuild:latest
     ```
 
-5. Now, you can use Houdini within the container by running the appropriate command for your desired Houdini application, with a default `PATH` environment variable configured to allowing you to launch processes such as `hserver`, `hython`, or `sesinetd`. 
+5. Now, you can use Houdini within the container by running the appropriate command for your desired Houdini application, with a default `PATH` environment variable configured to allowing you to launch processes such as `hserver` and `hython`. `sesinetd` cannot be run as SideFX do not permit this.
 
    Using the `hserver` command, you can use your [SideFX API credentials](https://www.sidefx.com/oauth2/applications/) to bypass a manual login, enabling automated license server connections directly to the online licensing platform. (*authorization-code* credentials only)
 
