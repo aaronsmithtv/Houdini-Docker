@@ -11,7 +11,7 @@ DOCKER_SECRET = os.environ.get("DOCKER_SECRET")
 DOCKER_REPO = os.environ.get("DOCKER_REPO")
 
 build_repo = f"{DOCKER_USER}/{DOCKER_REPO}"
-build_tag = "latest"
+build_tag = os.environ.get("IMAGE_TAG", "latest")
 
 
 def test_hython_environment():
