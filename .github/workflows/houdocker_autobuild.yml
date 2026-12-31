@@ -4,10 +4,31 @@ on:
   schedule:
     - cron: '0 0 * * *'
   workflow_dispatch:
+    inputs:
+      skip_to_hython_test:
+        description: 'Skip autobuild and build_tests, run hython test directly'
+        required: false
+        type: boolean
+        default: false
+      skip_autobuild:
+        description: 'Skip autobuild, run build_tests then hython test'
+        required: false
+        type: boolean
+        default: false
+      image_tag:
+        description: 'Image tag to test (only used when autobuild is skipped)'
+        required: false
+        type: string
+        default: latest
+
+env:
+  # A build always tests the image it just pushed as latest
+  IMAGE_TAG: ${{ (github.event.inputs.skip_autobuild == 'true' || github.event.inputs.skip_to_hython_test == 'true') && github.event.inputs.image_tag || 'latest' }}
 
 jobs:
   autobuild:
-    runs-on: ubuntu-latest
+    if: github.event.inputs.skip_to_hython_test != 'true' && github.event.inputs.skip_autobuild != 'true'
+    runs-on: ubuntu-24.04
     env:
       SIDEFX_CLIENT: ${{secrets.SIDEFX_CLIENT}}
       SIDEFX_SECRET: ${{secrets.SIDEFX_SECRET}}
@@ -58,17 +79,43 @@ jobs:
     outputs:
       test_status: ${{ steps.autobuild.outputs.test_status }}
 
-  pingtest:
+  build_tests:
     needs: autobuild
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DOCKER_USER: ${{secrets.DOCKER_USER}}
       DOCKER_SECRET: ${{secrets.DOCKER_SECRET}}
       DOCKER_REPO: ${{secrets.DOCKER_REPO}}
-    if: needs.autobuild.outputs.test_status == 'cont'
+    if: |
+      !cancelled() && github.event.inputs.skip_to_hython_test != 'true' && (
+        github.event.inputs.skip_autobuild == 'true' ||
+        needs.autobuild.outputs.test_status == 'cont'
+      )
     outputs:
-      pingtest_status: ${{ steps.pingtest.outputs.pingtest_status }}
+      build_tests_status: ${{ steps.build_tests.outputs.build_tests_status }}
     steps:
+      - name: Create additional disk space
+        run: |
+          sudo rm -rf /opt/hostedtoolcache || true
+          sudo rm -rf /opt/microsoft || true
+          sudo rm -rf /opt/az || true
+          sudo rm -rf /opt/pipx || true
+          sudo rm -rf /opt/google || true
+
+          sudo rm -rf /usr/local/lib/android || true
+          sudo rm -rf /usr/local/share/powershell || true
+          sudo rm -rf /usr/local/share/boost || true
+          sudo rm -rf /usr/local/.ghcup || true
+
+          sudo rm -rf /usr/share/dotnet || true
+          sudo rm -rf /usr/share/swift || true
+
+          sudo apt-get clean
+          sudo apt-get autoremove -y
+          docker system prune -af --volumes
+
+          df -h
+
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -83,22 +130,48 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run tests
-        id: pingtest
+        id: build_tests
         run: |
           pytest tests/build/
-          echo "pingtest_status=cont" >> $GITHUB_OUTPUT
+          echo "build_tests_status=cont" >> $GITHUB_OUTPUT
 
   hython_test:
-    needs: pingtest
-    runs-on: ubuntu-latest
+    needs: [autobuild, build_tests]
+    if: |
+      always() && (
+        github.event.inputs.skip_to_hython_test == 'true' ||
+        needs.build_tests.outputs.build_tests_status == 'cont'
+      )
+    runs-on: ubuntu-24.04
     env:
       SIDEFX_CLIENT: ${{secrets.SIDEFX_CLIENT}}
       SIDEFX_SECRET: ${{secrets.SIDEFX_SECRET}}
       DOCKER_USER: ${{secrets.DOCKER_USER}}
       DOCKER_SECRET: ${{secrets.DOCKER_SECRET}}
       DOCKER_REPO: ${{secrets.DOCKER_REPO}}
-    if: needs.pingtest.outputs.pingtest_status == 'cont'
     steps:
+      - name: Create additional disk space
+        run: |
+          sudo rm -rf /opt/hostedtoolcache || true
+          sudo rm -rf /opt/microsoft || true
+          sudo rm -rf /opt/az || true
+          sudo rm -rf /opt/pipx || true
+          sudo rm -rf /opt/google || true
+
+          sudo rm -rf /usr/local/lib/android || true
+          sudo rm -rf /usr/local/share/powershell || true
+          sudo rm -rf /usr/local/share/boost || true
+          sudo rm -rf /usr/local/.ghcup || true
+
+          sudo rm -rf /usr/share/dotnet || true
+          sudo rm -rf /usr/share/swift || true
+
+          sudo apt-get clean
+          sudo apt-get autoremove -y
+          docker system prune -af --volumes
+
+          df -h
+
       - name: Check out repository
         uses: actions/checkout@v4
 

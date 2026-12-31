@@ -11,7 +11,7 @@ DOCKER_SECRET = os.environ.get("DOCKER_SECRET")
 DOCKER_REPO = os.environ.get("DOCKER_REPO")
 
 build_repo = f"{DOCKER_USER}/{DOCKER_REPO}"
-build_tag = "latest"
+build_tag = os.environ.get("IMAGE_TAG", "latest")
 
 
 def test_hython_environment():
@@ -19,7 +19,9 @@ def test_hython_environment():
     Test Hython environment setup and license acquisition.
     """
     client = docker.from_env()
-    client.images.pull(f"{build_repo}:{build_tag}")
+    # images.pull() hides errors raised mid-download, so check each message instead
+    for message in client.api.pull(build_repo, tag=build_tag, stream=True, decode=True):
+        assert "error" not in message, message["error"]
 
     success_message = "hython success"
 
