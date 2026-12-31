@@ -16,7 +16,9 @@ def test_docker_ping_success():
     can be acquired by a license server.
     """
     client = docker.from_env()
-    client.images.pull(f"{build_repo}:{build_tag}")
+    # images.pull() hides errors raised mid-download, so check each message instead
+    for message in client.api.pull(build_repo, tag=build_tag, stream=True, decode=True):
+        assert "error" not in message, message["error"]
 
     log = client.containers.run(
         image=f"{build_repo}:{build_tag}",
