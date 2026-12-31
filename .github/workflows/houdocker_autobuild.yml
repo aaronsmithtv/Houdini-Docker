@@ -6,12 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       skip_to_hython_test:
-        description: 'Skip autobuild and pingtest, run hython test directly'
+        description: 'Skip autobuild and build_tests, run hython test directly'
         required: false
         type: boolean
         default: false
       skip_autobuild:
-        description: 'Skip autobuild, run pingtest then hython test'
+        description: 'Skip autobuild, run build_tests then hython test'
         required: false
         type: boolean
         default: false
@@ -79,7 +79,7 @@ jobs:
     outputs:
       test_status: ${{ steps.autobuild.outputs.test_status }}
 
-  pingtest:
+  build_tests:
     needs: autobuild
     runs-on: ubuntu-24.04
     env:
@@ -92,7 +92,7 @@ jobs:
         needs.autobuild.outputs.test_status == 'cont'
       )
     outputs:
-      pingtest_status: ${{ steps.pingtest.outputs.pingtest_status }}
+      build_tests_status: ${{ steps.build_tests.outputs.build_tests_status }}
     steps:
       - name: Create additional disk space
         run: |
@@ -130,17 +130,17 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run tests
-        id: pingtest
+        id: build_tests
         run: |
           pytest tests/build/
-          echo "pingtest_status=cont" >> $GITHUB_OUTPUT
+          echo "build_tests_status=cont" >> $GITHUB_OUTPUT
 
   hython_test:
-    needs: [autobuild, pingtest]
+    needs: [autobuild, build_tests]
     if: |
       always() && (
         github.event.inputs.skip_to_hython_test == 'true' ||
-        needs.pingtest.outputs.pingtest_status == 'cont'
+        needs.build_tests.outputs.build_tests_status == 'cont'
       )
     runs-on: ubuntu-24.04
     env:
